@@ -548,7 +548,9 @@
     });
 
     if (this.countLabel) this.countLabel.textContent = visibleCount;
-    this.updateEmptyState(visibleCount === 0);
+    const empty = this.grid.querySelector('.gallery__empty');
+    if (visibleCount === 0) this.buildEmptyState();
+    else if (empty) empty.remove();
     return visibleCount;
   };
 

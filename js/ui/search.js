@@ -42,11 +42,13 @@
       }
     });
 
-    /* en móvil, el icono abre la caja completa */
-    if (this.box && dom.isTouch()) {
+    /* En vistas compactas, el icono abre la caja completa. */
+    if (this.box) {
       this.box.addEventListener('click', function (evt) {
-        if (!self.box.classList.contains('is-open') && evt.target.closest('.searchbox__icon')) {
-          self.box.classList.add('is-open');
+        if (evt.target.closest('.searchbox__icon')) {
+          if (getComputedStyle(self.input).display === 'none') {
+            self.box.classList.add('is-open');
+          }
           self.input.focus();
         }
       });

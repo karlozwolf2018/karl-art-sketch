@@ -9,6 +9,8 @@
   --panel-w-mobile: 240px;
 }
 
+.navtabs-mobile { display: none; }
+
 /* ---------------- portátiles pequeños ---------------- */
 @media (max-width: 1240px) {
   :root {
@@ -147,12 +149,6 @@
   .card__info { padding: 10px 12px 12px; }
   .card__tool, .card__edit, .card__del { display: none !important; }
   .card__fav { opacity: 1; transform: none; }
-  .gallery__back {
-    position: absolute;
-    top: var(--topbar-h);
-    left: 12px;
-    z-index: 20;
-  }
 }
 
 /* ---------------- móvil vertical ---------------- */
@@ -351,16 +347,24 @@
 
   /* ----------- Galería ultra-compacta ---------- */
   .gallery {
-    padding: 55px 8px 24px;
+    padding: 100px 8px 24px;
     gap: 8px;
   }
 
   .gallery__head {
-    position: absolute;
+    position: fixed;
     top: var(--topbar-h);
     left: 10px;
     right: 10px;
     z-index: 20;
+    flex-wrap: wrap;
+    gap: 4px 6px;
+  }
+
+  .gallery__sort {
+    flex: 0 0 100%;
+    margin-left: 0;
+    justify-content: space-between;
   }
 
   .gallery__collections {
@@ -805,6 +809,194 @@
   .statusbar__seg:nth-child(2) span {
     min-width: 12px;
     text-align: right;
+  }
+}
+
+/* ==================== BARRA ADMIN EN TABLET ==================== */
+@media (min-width: 561px) and (max-width: 1240px) {
+  .topbar__nav { flex-wrap: nowrap; gap: 2px; padding: 3px; }
+  .navtab { gap: 4px; padding: 5px 6px; font-size: 10px; }
+  .navtab__dot { display: none; }
+  .topbar__right { margin-right: 50px; }
+
+  html.is-admin .topbar__right { gap: 6px; min-width: 0; }
+
+  html.is-admin .searchbox {
+    width: 36px;
+    min-width: 36px;
+    padding: 0 9px;
+  }
+
+  html.is-admin .searchbox input,
+  html.is-admin .searchbox .searchbox__kbd,
+  html.is-admin .searchbox .searchbox__count,
+  html.is-admin .searchbox:not(.is-open) .searchbox__clear {
+    display: none;
+  }
+
+  html.is-admin .searchbox__icon { cursor: pointer; }
+
+  html.is-admin .searchbox.is-open {
+    position: absolute;
+    top: 8px;
+    left: 12px;
+    right: 12px;
+    width: auto;
+    z-index: 50;
+  }
+
+  html.is-admin .searchbox.is-open input { display: block; }
+
+  html.is-admin .addworkbtn {
+    width: 40px;
+    min-width: 40px;
+    padding: 8px;
+    justify-content: center;
+  }
+
+  html.is-admin .addworkbtn__label { display: none; }
+}
+
+@media (min-width: 681px) and (max-width: 860px) {
+  html.is-admin .topbar__left .brand__text { display: none; }
+
+  html.is-admin .searchbox {
+    width: var(--panel-w);
+    min-width: var(--panel-w);
+    padding: 0 12px;
+  }
+
+  html.is-admin .searchbox input { display: block; }
+  html.is-admin .searchbox:not(.is-open).has-value .searchbox__clear { display: block; }
+  html.is-admin .admin-badge { gap: 4px; padding: 6px 8px; font-size: 10px; }
+  html.is-admin .admin-badge__dot { display: none; }
+}
+
+@media (min-width: 561px) and (max-width: 724px) {
+  .topbar__left { gap: 8px; }
+  .topbar__left .brand__text { display: none; }
+}
+
+@media (min-width: 481px) and (max-width: 560px) {
+  .topbar {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 4px;
+    padding: 0 8px;
+  }
+
+  .topbar__left .brand { display: none; }
+  .topbar__nav { flex-wrap: nowrap; gap: 0; padding: 2px; }
+  .navtab { gap: 2px; padding: 4px 2px; font-size: 9px; }
+  .navtab__dot { display: none; }
+
+  .topbar__right {
+    margin-right: 54px;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .searchbox {
+    width: 28px;
+    min-width: 28px;
+    padding: 0 6px;
+  }
+
+  .searchbox input,
+  .searchbox .searchbox__kbd,
+  .searchbox .searchbox__count { display: none; }
+
+  .admin-badge { gap: 4px; padding: 4px 7px; height: 32px; font-size: 9px; }
+  .admin-badge__dot { display: none; }
+  .backupmenu__trigger { width: 32px; height: 32px; }
+  .addworkbtn { width: 36px; min-width: 36px; padding: 6px; justify-content: center; }
+  .addworkbtn__label { display: none; }
+}
+
+@media (max-width: 480px) {
+  .topbar__right { margin-right: 50px; }
+  html.is-admin .admin-badge {
+    gap: 4px;
+    padding: 4px 7px;
+    height: 30px;
+    font-size: 9px;
+  }
+  html.is-admin .admin-badge__dot { display: none; }
+}
+
+@media (min-width: 1241px) {
+  html.is-admin { --topbar-h: 112px; }
+
+  html.is-admin .topbar {
+    grid-template-columns: minmax(260px, 1fr) auto minmax(245px, 1fr);
+    grid-template-rows: 44px 40px;
+    align-content: center;
+    column-gap: 16px;
+    row-gap: 6px;
+    height: var(--topbar-h);
+  }
+
+  html.is-admin .topbar__left { grid-column: 1; grid-row: 1; }
+
+  html.is-admin .topbar__nav {
+    grid-column: 2;
+    grid-row: 1;
+    width: max-content;
+    min-width: 0;
+    justify-self: center;
+    flex-wrap: nowrap;
+    gap: 8px;
+    padding: 4px;
+  }
+
+  html.is-admin .navtab { gap: 6px; min-height: 40px; padding: 10px 18px; font-size: 12px; }
+  html.is-admin .navtab__dot { display: none; }
+
+  html.is-admin .topbar__right {
+    grid-column: 1 / 4;
+    grid-row: 2;
+    position: relative;
+    width: max-content;
+    max-width: 100%;
+    min-width: 0;
+    justify-self: center;
+    margin: 0;
+    gap: 14px;
+    justify-content: center;
+  }
+
+  html.is-admin .searchbox {
+    width: 36px;
+    min-width: 36px;
+    padding: 0 9px;
+  }
+
+  html.is-admin .searchbox input,
+  html.is-admin .searchbox .searchbox__kbd,
+  html.is-admin .searchbox .searchbox__count,
+  html.is-admin .searchbox:not(.is-open) .searchbox__clear {
+    display: none;
+  }
+
+  html.is-admin .searchbox__icon { cursor: pointer; }
+
+  html.is-admin .searchbox.is-open {
+    position: absolute;
+    top: 8px;
+    left: 0;
+    right: auto;
+    width: 320px;
+    z-index: 50;
+  }
+
+  html.is-admin .searchbox.is-open input { display: block; }
+
+  html.is-admin #topbar__corner {
+    position: static !important;
+    top: auto !important;
+    right: auto !important;
+    grid-column: 3;
+    grid-row: 1;
+    justify-self: end;
   }
 }
 @media print {

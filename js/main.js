@@ -165,6 +165,10 @@
     CYBER.store.set('view', target);
     savePrefs({ view: target });
 
+    if (target === 'gallery' && window.innerWidth <= 860) {
+      setSidebarOpen(false);
+    }
+
     if (target === 'gallery' && app.gallery) {
       app.gallery.resort();
       app.gallery.applyFilters(currentFilters());
@@ -800,6 +804,11 @@
       /* --- galería --- */
       app.gallery = new CYBER.Gallery('#view-gallery', '#gallery');
       app.gallery.init();
+      app.gallery.view.addEventListener('click', function (evt) {
+        if (window.innerWidth <= 860 && evt.target.closest('.gallery__collection')) {
+          setSidebarOpen(false);
+        }
+      });
       app.gallery.render(data.artworks);
 
       /* --- buscador --- */
