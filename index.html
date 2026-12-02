@@ -17,10 +17,10 @@
 
 <!-- ===================== HOJA DE ESTILOS DE PRODUCCIÓN UNIFICADA ===================== -->
 <link rel="stylesheet" href="css/app.min.css?v=20261127-v2">
-    <link rel="stylesheet" href="css/responsive.css?v=20261201-admin-toolbar-10">
+    <link rel="stylesheet" href="css/responsive.css?v=20261202-viewer-tilt-14">
     <!-- Tarjetas de nodo: width, thumb, materials -->
     <link rel="stylesheet" href="css/node.css">
-    <link rel="stylesheet" href="css/toolbar.css">
+    <link rel="stylesheet" href="css/toolbar.css?v=20261202-graph-toolbar-1">
 </head>
 <style>.toolbar { top: 50px !important; }</style>
 
@@ -84,20 +84,9 @@
     </div>
 
     <div class="topbar__right">
-      <div class="searchbox" role="search">
-        <svg class="searchbox__icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 16 L21 21" stroke="currentColor" stroke-width="1.8"/></svg>
-        <input id="search-input" type="search" autocomplete="off" spellcheck="false"
-               placeholder="buscar obra, técnica, tag…" aria-label="Buscar en el archivo"
-               data-i18n-attr="placeholder:ui.search.placeholder,aria-label:ui.search.aria">
-        <kbd class="searchbox__kbd">/</kbd>
-        <button class="searchbox__clear" id="search-clear" aria-label="Limpiar búsqueda"
-                data-i18n-attr="aria-label:ui.search.clear">×</button>
-        <span class="searchbox__count" id="search-count"></span>
-      </div>
-
       <!-- badge indicador de modo administrador -->
       <button class="admin-badge" id="btn-admin-badge" type="button"
-              title="Modo Administrador activo (Ctrl+Shift+A para salir)">
+              title="Modo Administrador activo (Alt+A para salir)">
         <span class="admin-badge__dot"></span>
         <span class="admin-badge__icon">🔒</span>
         <span class="admin-badge__text">ADMIN</span>
@@ -200,11 +189,21 @@
         <section class="panel__block">
           <h2 class="panel__title"><span class="panel__bracket">[</span><span data-i18n="ui.sidebar.techniques">TÉCNICAS</span><span class="panel__bracket">]</span></h2>
           <div class="catlist" id="filter-categories"></div>
+          <div class="searchbox searchbox--sidebar" role="search">
+            <svg class="searchbox__icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 16 L21 21" stroke="currentColor" stroke-width="1.8"/></svg>
+            <input id="search-input" type="search" autocomplete="off" spellcheck="false"
+                   placeholder="buscar obra, técnica, tag…" aria-label="Buscar en el archivo"
+                   data-i18n-attr="placeholder:ui.search.placeholder,aria-label:ui.search.aria">
+            <kbd class="searchbox__kbd">/</kbd>
+            <button class="searchbox__clear" id="search-clear" aria-label="Limpiar búsqueda"
+                    data-i18n-attr="aria-label:ui.search.clear">×</button>
+            <span class="searchbox__count" id="search-count"></span>
+          </div>
         </section>
 
         <section class="panel__block">
           <h2 class="panel__title"><span class="panel__bracket">[</span><span data-i18n="ui.sidebar.gallery">GALERÍAS</span><span class="panel__bracket">]</span></h2>
-          <select class="gallery__filter" id="filter-gallery">
+          <select class="gallery__filter" id="filter-gallery" aria-label="Filtrar por galería" data-i18n-attr="aria-label:ui.sidebar.galleryFilter">
             <option value="">Todas las galerías</option>
           </select>
         </section>
@@ -529,6 +528,6 @@
 </noscript>
 
 <!-- ===================== SCRIPT DE PRODUCCIÓN UNIFICADO ===================== -->
-<script src="js/app.min.js?v=20261201-admin-layout-4"></script>
+<script src="js/app.min.js?v=20261202-viewer-tilt-5"></script>
 </body>
 </html>

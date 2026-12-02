@@ -39,6 +39,10 @@
       sidebar: {
         aria: 'Filtros del archivo',
         techniques: 'TÉCNICAS',
+        gallery: 'GALERÍAS',
+        galleryFilter: 'Filtrar por galería',
+        allGalleries: 'Todas las galerías',
+        unassignedGallery: 'Sin galería',
         tags: 'TAGS',
         status: 'ESTADO',
         telemetry: 'TELEMETRÍA',
@@ -143,6 +147,10 @@
       delete: 'ELIMINAR',
       note: 'NOTA DE ESTUDIO',
       story: 'HISTORIA',
+      context: 'CONTEXTO DE LA OBRA',
+      contextFallback: 'Esta pieza forma parte del archivo de bocetos.',
+      quickGallery: 'Galería',
+      unassigned: 'Sin asignar',
       palette: 'PALETA DE COLORES',
       toneActive: 'Mostrando tonos de {{tone}} ({{hex}}) · Clic para restaurar',
       toneRestored: 'Restaurados colores originales de la obra.',
@@ -204,7 +212,14 @@
       emptyArchiveText: 'Aún no has añadido ninguna obra a tu colección.',
       emptyArchiveHint: 'Haz clic en [+ AÑADIR] para registrar tu primera creación.',
       openAria: 'Abrir ficha de {{title}}',
-      favoriteAria: 'Favorito'
+      favoriteAria: 'Favorito',
+      detailYear: 'Año: {{value}}',
+      detailStatus: 'Estado: {{value}}',
+      detailGallery: 'Galería: {{value}}',
+      detailSize: 'Tamaño: {{value}}',
+      detailPaper: 'Papel: {{value}}',
+      detailMaterials: 'Materiales: {{value}}',
+      detailDescription: 'Descripción: {{value}}'
     },
 
     about: {
@@ -305,7 +320,6 @@
       materialsHint: 'Marcas, modelos y números de tipo de papel, lápices, colores y bolígrafos.',
       status: 'Estado',
       palette: 'Paleta de colores',
-      paletteHint: 'Haz clic en los colores para editar o añade nuevos tonos.',
       paletteHexText: 'Valores HEX (separados por comas)',
       addColor: '+ Color',
       presets: 'Presets:',

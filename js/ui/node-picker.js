@@ -7,6 +7,35 @@
   'use strict';
 
   var SNAP_RADIUS = 42; // Radio en px para atracción magnética
+  var TECHNIQUE_ICONS = {
+    puntillismo: '⠿',
+    rayado: '╱',
+    superposicion: '▤',
+    achurado: '▨',
+    esfumado: '◌',
+    trama: '▦',
+    garabateo: '〰',
+    difumado: '◍',
+    escalonado: '⇵',
+    esgrafiado: '◒',
+    circulismo: '◎'
+  };
+
+  function getTechniqueIcon(label) {
+    const key = String(label || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    return TECHNIQUE_ICONS[key] || '✦';
+  }
+
+  function createSmoothPath(startX, startY, endX, endY, bend) {
+    const dx = endX - startX;
+    const dy = endY - startY;
+    const distance = Math.hypot(dx, dy) || 1;
+    const controlX = (startX + endX) / 2 - dy / distance * bend;
+    const controlY = (startY + endY) / 2 + dx / distance * bend;
+    return 'M' + startX.toFixed(1) + ',' + startY.toFixed(1) +
+      ' Q' + controlX.toFixed(1) + ',' + controlY.toFixed(1) +
+      ' ' + endX.toFixed(1) + ',' + endY.toFixed(1);
+  }
 
   /**
    * NodePicker
@@ -40,11 +69,12 @@
     this.items = Object.values(itemMap);
 
     this.nodes       = [];   // { label, x, y, el, connectorEl, lineEl, hasCustomPos }
-    this.corePorts   = [];   // elementos y coordenadas de los puertos del núcleo
+    this.corePorts   = [];   // puertos del núcleo, uno por etiqueta
     this.hiddenEl    = null;
     this.svgEl       = null;
     this.root        = null;
     this.coreEl      = null;
+    this.corePortsEl = null;
     this.counterEl   = null;
 
     /* Estado de arrastre de cable magnético */
@@ -119,32 +149,14 @@
     const coreEl = document.createElement('div');
     coreEl.className = 'np-node np-node--core';
     coreEl.innerHTML =
-      '<div class="np-core-ports" aria-hidden="true">' +
-        '<span class="np-core-port np-core-port--n" data-port="n"></span>' +
-        '<span class="np-core-port np-core-port--ne" data-port="ne"></span>' +
-        '<span class="np-core-port np-core-port--e" data-port="e"></span>' +
-        '<span class="np-core-port np-core-port--se" data-port="se"></span>' +
-        '<span class="np-core-port np-core-port--s" data-port="s"></span>' +
-        '<span class="np-core-port np-core-port--sw" data-port="sw"></span>' +
-        '<span class="np-core-port np-core-port--w" data-port="w"></span>' +
-        '<span class="np-core-port np-core-port--nw" data-port="nw"></span>' +
-      '</div>' +
-      '<div class="np-core-center" title="Nodo central de la obra. Arrastra desde los conectores para unir etiquetas.">' +
+      '<div class="np-core-ports" aria-hidden="true"></div>' +
+      '<div class="np-core-center" title="Nodo central de la obra.">' +
         '<span class="np-core-icon">' + this.opts.centerIcon + '</span>' +
         '<span class="np-core-label">' + this.opts.centerLabel + '</span>' +
       '</div>';
     this.coreEl = coreEl;
+    this.corePortsEl = coreEl.querySelector('.np-core-ports');
     nodesArea.appendChild(coreEl);
-
-    /* Permitir jalar cables también desde los conectores del nodo central */
-    coreEl.querySelectorAll('.np-core-port').forEach(function (portEl) {
-      portEl.addEventListener('mousedown', function (e) {
-        if (e.button !== 0) return;
-        e.preventDefault();
-        e.stopPropagation();
-        self._startWiringFromCore(e, portEl);
-      });
-    });
 
     /* Barra de herramientas / contador superior */
     const bar = document.createElement('div');
@@ -171,50 +183,6 @@
     bar.appendChild(counter);
     bar.appendChild(quickActions);
     root.appendChild(bar);
-
-    /* Indicador explicativo de la interacción magnética */
-    const hint = document.createElement('p');
-    hint.className = 'np-hint';
-    hint.innerHTML = 'Arrastra el <b>conector de la orilla</b> para unir con línea imantada · Arrastra la etiqueta para mover';
-    root.appendChild(hint);
-
-    /* Zona inferior para añadir nodos personalizados */
-    const customZone = document.createElement('div');
-    customZone.className = 'np-custom-zone';
-
-    const customInp = document.createElement('input');
-    customInp.type = 'text';
-    customInp.className = 'np-custom-inp';
-    customInp.placeholder = '+ Añadir nuevo nodo personalizado… (presiona Enter)';
-    customInp.spellcheck = false;
-
-    const customBtn = document.createElement('button');
-    customBtn.type = 'button';
-    customBtn.className = 'np-custom-btn';
-    customBtn.innerHTML = '<span aria-hidden="true">+</span>';
-    customBtn.title = 'Añadir y conectar nodo';
-
-    function addCustom() {
-      const val = (customInp.value || '').trim();
-      if (!val) return;
-      customInp.value = '';
-      self.addCustomNode(val, true);
-    }
-
-    customBtn.addEventListener('click', function (e) {
-      e.preventDefault();
-      addCustom();
-    });
-    customInp.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        addCustom();
-      }
-    });
-
-    customZone.appendChild(customInp);
-    customZone.appendChild(customBtn);
-    root.appendChild(customZone);
 
     /* Construir nodos de etiquetas */
     this.items.forEach(function (label) {
@@ -249,16 +217,49 @@
     const el = document.createElement('div');
     el.className = 'np-node np-node--item' + (isOn ? ' is-on' : '') + (isNew ? ' np-node--new' : '');
     el.setAttribute('data-label', label);
+    el.setAttribute('role', 'button');
+    el.setAttribute('tabindex', '0');
+    el.setAttribute('aria-label', label);
+    el.setAttribute('aria-pressed', String(isOn));
 
-    /* Estructura con CONECTOR EN LA ORILLA */
+    el.addEventListener('mouseenter', function () {
+      el.classList.add('is-label-visible');
+    });
+    el.addEventListener('mouseleave', function () {
+      el.classList.remove('is-label-visible');
+    });
+    el.addEventListener('focus', function () {
+      el.classList.add('is-label-visible');
+    });
+    el.addEventListener('blur', function () {
+      el.classList.remove('is-label-visible');
+    });
+
     el.innerHTML =
-      '<div class="np-connector np-connector--edge" title="Conector imantado: arrastra para conectar">' +
+      '<div class="np-connector np-connector--edge" title="Conectar o desconectar técnica">' +
         '<span class="np-connector-socket"></span>' +
         '<span class="np-connector-halo"></span>' +
       '</div>' +
-      '<span class="np-node-text">' + label + '</span>';
+      '<span class="np-node-icon" aria-hidden="true">' + getTechniqueIcon(label) + '</span>';
 
     const connectorEl = el.querySelector('.np-connector');
+    const labelEl = document.createElement('span');
+    labelEl.className = 'np-node-label';
+    labelEl.textContent = label;
+    labelEl.setAttribute('aria-hidden', 'true');
+    el.appendChild(labelEl);
+
+    const corePort = document.createElement('span');
+    corePort.className = 'np-core-port';
+    corePort.setAttribute('data-label', label);
+    corePort.addEventListener('mousedown', function (e) {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      e.stopPropagation();
+      self._startWiringFromCore(e, corePort);
+    });
+    this.corePortsEl.appendChild(corePort);
+    this.corePorts.push(corePort);
 
     /* Línea conectora permanente */
     const line = document.createElementNS('http://www.w3.org/2000/svg', 'path');
@@ -272,9 +273,17 @@
       y: 0,
       el: el,
       connectorEl: connectorEl,
+      corePortEl: corePort,
       lineEl: line,
       hasCustomPos: false
     };
+
+    el.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        self.toggleNode(nodeData);
+      }
+    });
 
     /* Iniciar arrastre de CABLE MAGNÉTICO desde el conector en la orilla */
     connectorEl.addEventListener('mousedown', function (e) {
@@ -385,6 +394,7 @@
   /* Establece explícitamente el estado conectado de un nodo */
   NodePicker.prototype.setNodeConnected = function (nd, isOn) {
     nd.el.classList.toggle('is-on', isOn);
+    nd.el.setAttribute('aria-pressed', String(isOn));
     nd.lineEl.classList.toggle('is-on', isOn);
     nd.lineEl.classList.remove('is-hover');
 
@@ -411,6 +421,7 @@
     this.selected = [];
     this.nodes.forEach(function (nd) {
       nd.el.classList.remove('is-on');
+      nd.el.setAttribute('aria-pressed', 'false');
       nd.lineEl.classList.remove('is-on');
       self._updateLine(nd);
     });
@@ -472,6 +483,22 @@
     const isLeftOfCenter = nd.x < cx;
     nd.el.classList.toggle('np-dock-right', isLeftOfCenter);
     nd.el.classList.toggle('np-dock-left', !isLeftOfCenter);
+
+    const cy = (this.root ? this.root.offsetHeight : 380) / 2 + 12;
+    const towardX = cx - nd.x;
+    const towardY = cy - nd.y;
+    const distance = Math.hypot(towardX, towardY) || 1;
+    nd.connectorEl.style.left = (50 + towardX / distance * 50) + '%';
+    nd.connectorEl.style.top = (50 + towardY / distance * 50) + '%';
+    nd.connectorEl.style.right = 'auto';
+  };
+
+  /* Coloca el puerto central frente al conector de cada nodo satélite */
+  NodePicker.prototype._updateCorePort = function (nd, cx, cy) {
+    if (!nd || !nd.corePortEl) return;
+    const angle = Math.atan2(nd.y - cy, nd.x - cx);
+    nd.corePortEl.style.left = (50 + Math.cos(angle) * 50) + '%';
+    nd.corePortEl.style.top = (50 + Math.sin(angle) * 50) + '%';
   };
 
   /* Recalcula posiciones radiales */
@@ -482,7 +509,7 @@
     const W = this.root.offsetWidth || 600;
     const H = this.root.offsetHeight || 380;
     const cx = W / 2;
-    const cy = H / 2 - 10; // Visualmente centrado compensando la barra de entrada inferior
+    const cy = H / 2 + 12;
 
     /* Posicionar nodo central */
     this.coreEl.style.left = cx + 'px';
@@ -490,8 +517,8 @@
     this.coreEl.style.transform = 'translate(-50%, -50%)';
 
     const count = this.nodes.length;
-    const radiusX = Math.max(110, Math.min(cx - 85, count * 20));
-    const radiusY = Math.max(92, Math.min(cy - 58, count * 15));
+    const radiusX = Math.max(0, Math.min(cx - 36, count * 13));
+    const radiusY = Math.max(0, Math.min(cy - 84, count * 11));
 
     const positions = this._layout(count, cx, cy, radiusX, radiusY);
     this.nodes.forEach(function (nd, i) {
@@ -500,6 +527,7 @@
         nd.y = positions[i].y;
       }
       self._updateNodeDockSide(nd, cx);
+      self._updateCorePort(nd, cx, cy);
       nd.el.style.left = nd.x + 'px';
       nd.el.style.top  = nd.y + 'px';
       nd.el.style.transform = 'translate(-50%, -50%)';
@@ -511,16 +539,17 @@
     }
   };
 
-  /* Dibuja la curva fija entre el conector en la orilla del nodo y el núcleo */
+  /* Dibuja el segmento entre el conector del nodo y el núcleo */
   NodePicker.prototype._updateLine = function (nd) {
     if (!this.coreEl || !this.root) return;
     const W = this.root.offsetWidth  || 600;
     const H = this.root.offsetHeight || 380;
     const cx = W / 2;
-    const cy = H / 2 - 10;
+    const cy = H / 2 + 12;
 
-    /* Garantizar que el conector esté en la orilla que da cara al centro */
+    /* Alinear ambos conectores con la dirección radial del nodo */
     this._updateNodeDockSide(nd, cx);
+    this._updateCorePort(nd, cx, cy);
 
     /* Obtener coordenadas precisas del conector en la orilla */
     const connPos = this._getRelativeCenter(nd.connectorEl);
@@ -529,23 +558,24 @@
 
     /* Fallback si no está aún renderizado */
     if (x1 === 0 && y1 === 0) {
-      const isLeft = nd.x < cx;
-      x1 = isLeft ? nd.x + 35 : nd.x - 35;
-      y1 = nd.y;
+      const towardX = cx - nd.x;
+      const towardY = cy - nd.y;
+      const distance = Math.hypot(towardX, towardY) || 1;
+      const radius = (nd.el.offsetWidth || 68) / 2;
+      x1 = nd.x + towardX / distance * radius;
+      y1 = nd.y + towardY / distance * radius;
     }
 
-    /* Punto de anclaje en el borde del nodo central hacia el conector */
+    /* Usar el puerto central visible como ancla de la línea */
+    const corePos = this._getRelativeCenter(nd.corePortEl);
     const angle = Math.atan2(y1 - cy, x1 - cx);
-    const coreRadius = 33;
-    const x2 = cx + Math.cos(angle) * coreRadius;
-    const y2 = cy + Math.sin(angle) * coreRadius;
+    const coreRadius = 21.5;
+    const x2 = corePos.x || cx + Math.cos(angle) * coreRadius;
+    const y2 = corePos.y || cy + Math.sin(angle) * coreRadius;
 
-    /* Curva con catenaria / Bézier natural */
-    const mx = (x1 + x2) / 2;
-    const my = (y1 + y2) / 2;
-    const d = 'M' + x2.toFixed(1) + ',' + y2.toFixed(1) +
-              ' Q' + mx.toFixed(1) + ',' + my.toFixed(1) +
-              ' ' + x1.toFixed(1) + ',' + y1.toFixed(1);
+    const bend = Math.min(12, Math.hypot(x1 - x2, y1 - y2) * 0.04) *
+      (this.nodes.indexOf(nd) % 2 === 0 ? 1 : -1);
+    const d = createSmoothPath(x2, y2, x1, y1, bend);
     nd.lineEl.setAttribute('d', d);
   };
 
@@ -568,12 +598,14 @@
       const W = this.root.offsetWidth  || 600;
       const H = this.root.offsetHeight || 380;
       const cx = W / 2;
+      const cy = H / 2 + 12;
 
       nd.x = Math.max(50, Math.min(W - 50, d.origX + dx));
       nd.y = Math.max(40, Math.min(H - 55, d.origY + dy));
       nd.hasCustomPos = true;
 
       this._updateNodeDockSide(nd, cx);
+      this._updateCorePort(nd, cx, cy);
 
       nd.el.style.left = nd.x + 'px';
       nd.el.style.top  = nd.y + 'px';
@@ -648,14 +680,11 @@
 
       w.snappedTarget = snapped;
 
-      /* Actualizar cable magnético con suave tensión física */
+      /* Mantener el cable magnético suave mientras se arrastra */
       const x1 = w.startX;
       const y1 = w.startY;
-      const mx = (x1 + targetX) / 2;
-      const my = (y1 + targetY) / 2;
-      const d = 'M' + x1.toFixed(1) + ',' + y1.toFixed(1) +
-                ' Q' + mx.toFixed(1) + ',' + my.toFixed(1) +
-                ' ' + targetX.toFixed(1) + ',' + targetY.toFixed(1);
+      const bend = Math.min(12, Math.hypot(targetX - x1, targetY - y1) * 0.04);
+      const d = createSmoothPath(x1, y1, targetX, targetY, bend);
 
       w.wirePath.setAttribute('d', d);
       w.wireHead.setAttribute('cx', targetX.toFixed(1));
@@ -715,6 +744,10 @@
         if (!c.classList.contains('np-node--core')) c.remove();
       });
     }
+    if (this.corePortsEl) {
+      while (this.corePortsEl.firstChild) this.corePortsEl.removeChild(this.corePortsEl.firstChild);
+    }
+    this.corePorts = [];
     this.items.forEach(function (label) {
       self._addNode(label, false);
     });

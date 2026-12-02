@@ -635,62 +635,65 @@
 
   /**
    * Aplica los filtros activos y devuelve el número de obras visibles.
-   * @param {{categories:string[], tags:string[], query:string,
+   * @param {{categories:string[], tags:string[], query:string, gallery:string,
    *          onlyFavorites:boolean, onlyAvailable:boolean}} filters
    */
   Graph.prototype.applyFilters = function (filters) {
-    const self = this;
-    const cfg = this.data.config.ui || {};
-    const query = String(filters.query || '').trim().toLowerCase();
-    const categories = filters.categories || [];
-    const tags = (filters.tags || []).map(function (t) { return t.toLowerCase(); });
+    this.filters = filters || this.filters || {};
+    const activeFilters = this.filters;
+    const query = String(activeFilters.query || '').trim().toLowerCase();
+    const categories = activeFilters.categories || [];
+    const tags = (activeFilters.tags || []).map(function (tag) { return tag.toLowerCase(); });
+    const gallery = String(activeFilters.gallery || '').trim();
+    const hasFilters = !!(
+      categories.length || tags.length || query ||
+      activeFilters.onlyFavorites || activeFilters.onlyAvailable || gallery
+    );
 
     const visible = Object.create(null);
     let count = 0;
-    let hubVisible = Object.create(null);
+    let matchedCount = 0;
+    const matchesById = Object.create(null);
+    const matchedByCategory = Object.create(null);
+
+    this.model.nodes.forEach(function (node) {
+      if (node.type !== 'art') return;
+
+      const art = node.artwork;
+      const artGallery = String(art.gallery || '').trim();
+      const okCategory = !categories.length || categories.indexOf(art.category) > -1;
+      const okTags = !tags.length || tags.every(function (tag) {
+        return (art.tags || []).indexOf(tag) > -1;
+      });
+      const okFav = !activeFilters.onlyFavorites || CYBER.Favorites.has(art.id);
+      const okAvailable = !activeFilters.onlyAvailable || art.available;
+      const okQuery = !query || String(art.searchText || '').indexOf(query) > -1;
+      const okGallery = !gallery ||
+        (gallery === '__unassigned__' ? !artGallery : artGallery === gallery);
+      const matches = okCategory && okTags && okFav && okAvailable && okQuery && okGallery;
+
+      matchesById[node.id] = matches;
+      if (matches) {
+        matchedCount += 1;
+        matchedByCategory[node.category] = true;
+      }
+    });
 
     this.model.nodes.forEach(function (node) {
       if (node.type === 'art') {
-        const art = node.artwork;
-        const okCategory = !categories.length || categories.indexOf(art.category) > -1;
-        const okTags = !tags.length || tags.every(function (tag) { return art.tags.indexOf(tag) > -1; });
-        const okFav = !filters.onlyFavorites || CYBER.Favorites.has(art.id);
-        const okAvailable = !filters.onlyAvailable || art.available;
-        const okQuery = !query || art.searchText.indexOf(query) > -1;
-        const okGallery = !filters.gallery || art.gallery === filters.gallery;
-        
-        /* Verificar si el hub de esta categoría está expandido */
         const hubId = 'hub:' + node.category;
         const hubExpanded = !!this.expandedHubIds[hubId];
-        
-        const ok = okCategory && okTags && okFav && okAvailable && okQuery && okGallery;
-
-        /* Una obra es visible si:
-           - Pasan los filtros, o
-           - El grafo está expandido al nivel 2, o
-           - El hub de su categoría está expandido individualmente
-        */
-        visible[node.id] = (ok && this.expandedLevel >= 2) || 
-                           (ok && hubExpanded) ||
-                           (node.visible === true); // para obras marcadas manualmente
-        
-        /* Contar solo obras que pasan filtros y están visibles por jerarquía */
-        if (ok && (this.expandedLevel >= 1)) {
-          count += 1;
-          hubVisible[node.category] = true;
-        }
+        const hierarchyVisible = this.expandedLevel >= 2 || hubExpanded || node.visible === true;
+        visible[node.id] = !!matchesById[node.id] && hierarchyVisible;
+        if (visible[node.id]) count += 1;
       } else if (node.type === 'hub') {
-        /* Un hub es visible si:
-           - expandedLevel >= 1 (todos los hubs mostrados), o  
-           - Tiene obras visibles por filtros, o
-           - Está en expandedHubIds (hub expandido individualmente)
-        */
         const hubId = node.id;
-        visible[node.id] = this.expandedLevel >= 1 || 
-                           !!this.expandedHubIds[hubId] ||
-                           !!hubVisible[node.category];
+        const hierarchyVisible = this.expandedLevel >= 1 || !!this.expandedHubIds[hubId];
+        visible[node.id] = hierarchyVisible &&
+          (!hasFilters || !!matchedByCategory[node.category]);
+      } else if (node.type === 'material') {
+        visible[node.id] = false;
       } else {
-        /* El núcleo (y otros nodos de sistema) siempre visibles */
         visible[node.id] = true;
       }
     }, this);
@@ -703,9 +706,9 @@
     this.nodeLayer.setState({ filteredIds: visible, selectedId: this.selectedId, focusId: this.focusId, relatedIds: this.relatedIds });
     this.edgeLayer.applyVisibility(visible);
     
-    /* El estado vacío solo si no hay obras en el JSON */
+    /* No confundir un archivo vacío con una búsqueda sin coincidencias. */
     const totalArtworks = this.data && this.data.artworks ? this.data.artworks.length : 0;
-    this.toggleEmptyState(totalArtworks === 0);
+    this.toggleEmptyState(totalArtworks === 0 || (hasFilters && matchedCount === 0));
 
     /* reacomoda la constelación con lo que queda */
     this.layout.reheat(0.45);
@@ -725,45 +728,7 @@
    * - expandedLevel 2: núcleo, HUBs y Obras (Miniaturas)
    */
   Graph.prototype.applyVisibility = function () {
-    const visible = Object.create(null);
-    
-    this.model.nodes.forEach(function (node) {
-      if (node.type === 'core') {
-        visible[node.id] = true;
-      } else if (node.type === 'hub') {
-        // Los hubs de técnica siempre visibles si estamos en nivel 1 o 2
-        visible[node.id] = this.expandedLevel >= 1 || !!this.expandedHubIds[node.id];
-      } else if (node.type === 'art') {
-        // Las miniaturas de obras visibles si estamos en nivel 2
-        visible[node.id] = this.expandedLevel >= 2 || node.visible;
-      } else if (node.type === 'material') {
-        // Bloquear nodos de material en el grafo principal para que no ensucien
-        visible[node.id] = false;
-      }
-    }, this);
-    
-    // El núcleo SIEMPRE es visible
-    visible[this.model.coreId] = true;
-
-    // Aplicar estado a capas
-    this.visibleIds = visible;
-    this.nodeLayer.setState({ 
-      filteredIds: visible, 
-      selectedId: this.selectedId, 
-      focusId: this.focusId, 
-      relatedIds: this.relatedIds 
-    });
-    this.edgeLayer.applyVisibility(visible);
-    
-    this.dirty = true;
-    
-    // Recalcular conteo visible
-    const count = this.model.nodes.filter(function(n) { 
-      return visible[n.id] && n.type === 'art'; 
-    }).length;
-    this.visibleCount = count;
-    
-    return count;
+    return this.applyFilters(this.filters);
   };
 
   /** Restablece la expansión al nivel por defecto (solo núcleo) */

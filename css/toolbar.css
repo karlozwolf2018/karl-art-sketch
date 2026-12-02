@@ -2,39 +2,131 @@
    toolbar.css — Herramientas flotantes (Horizontal/Desplegable)
    ============================================================ */
 .toolbar {
+  flex-wrap: nowrap;
+  justify-content: center;
+  gap: 0;
+  width: max-content;
+  padding: 6px;
+  overflow: hidden;
+  transition: padding var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease);
 }
 
 .toolbar.is-expanded {
+  justify-content: flex-start;
+  gap: 4px;
+  max-width: calc(100% - 16px);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.toolbar.is-expanded::-webkit-scrollbar {
+  display: none;
 }
 
 .toolbtn {
+  position: relative;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  min-width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  transition: color var(--t-fast) var(--ease), background var(--t-fast) var(--ease),
+    border-color var(--t-fast) var(--ease), transform var(--t-fast) var(--ease);
+}
+
+.toolbtn:hover {
+  background: rgba(0, 234, 255, .1);
+  border-color: var(--line-2);
+  transform: translateY(-1px);
 }
 
 .toolbtn--main {
+  z-index: 1;
+  width: 42px;
+  min-width: 42px;
+  height: 42px;
+  color: #fff;
+  border-color: transparent;
+  background: linear-gradient(135deg, #00c8e8, #7357e8);
+  box-shadow: 0 4px 14px rgba(65, 110, 230, .32);
 }
 
-.toolbtn--main span {
+.toolbtn--main:hover {
+  color: #fff;
+  border-color: transparent;
+  background: linear-gradient(135deg, #12d7f0, #8567f4);
+  transform: rotate(12deg);
 }
 
-.toolbar.is-expanded .toolbtn--main span {
+.toolbar .toolbtn__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  line-height: 1;
 }
 
-/* Efecto desenrollado: Sub-botones ocultos */
 .toolbtn--sub {
+  display: none;
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(.8);
 }
 
-/* Efecto desenrollado: Sub-botones al expandir */
 .toolbar.is-expanded .toolbtn--sub {
+  display: inline-flex;
+  opacity: 1;
+  pointer-events: auto;
+  transform: scale(1);
+  animation: toolbar-pop var(--t-fast) var(--ease) both;
 }
 
-/* Retrasos escalonados para el efecto de "desenrollado" desde el centro */
-/* El main es el child 4 */
-
-/* Hover y temas */
-
-/* Tooltip animado */
-.toolbtn::after {
+@keyframes toolbar-pop {
+  from { opacity: 0; transform: scale(.8); }
+  to { opacity: 1; transform: scale(1); }
 }
 
-.toolbtn:hover::after {
+.toolbar.is-expanded .toolbtn--sub:nth-of-type(2) { animation-delay: 20ms; }
+.toolbar.is-expanded .toolbtn--sub:nth-of-type(3) { animation-delay: 40ms; }
+.toolbar.is-expanded .toolbtn--sub:nth-of-type(4) { animation-delay: 60ms; }
+.toolbar.is-expanded .toolbtn--sub:nth-of-type(5) { animation-delay: 80ms; }
+.toolbar.is-expanded .toolbtn--sub:nth-of-type(6) { animation-delay: 100ms; }
+.toolbar.is-expanded .toolbtn--sub:nth-of-type(7) { animation-delay: 120ms; }
+
+.toolbar.is-expanded .toolbtn.is-on {
+  color: #fff;
+  border-color: transparent;
+  background: linear-gradient(135deg, #00c8e8, #7357e8);
+  box-shadow: 0 3px 12px rgba(65, 110, 230, .3);
+}
+
+@media (max-width: 480px) {
+  .toolbar.is-expanded {
+    max-width: calc(100vw - 16px);
+  }
+
+  .toolbar.is-expanded .toolbtn--sub {
+    width: 32px;
+    min-width: 32px;
+    height: 32px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toolbar,
+  .toolbtn {
+    transition: none;
+  }
+
+  .toolbar.is-expanded .toolbtn--sub {
+    animation: none;
+  }
 }

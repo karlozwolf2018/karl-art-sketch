@@ -38,6 +38,10 @@
       sidebar: {
         aria: 'Archive filters',
         techniques: 'TECHNIQUES',
+        gallery: 'GALLERIES',
+        galleryFilter: 'Filter by gallery',
+        allGalleries: 'All galleries',
+        unassignedGallery: 'No gallery',
         tags: 'TAGS',
         status: 'STATUS',
         telemetry: 'TELEMETRY',
@@ -142,6 +146,10 @@
       delete: 'DELETE',
       note: 'STUDIO NOTE',
       story: 'BACKSTORY',
+      context: 'ARTWORK CONTEXT',
+      contextFallback: 'This piece is part of the sketch archive.',
+      quickGallery: 'Gallery',
+      unassigned: 'Unassigned',
       palette: 'COLOUR PALETTE',
       toneActive: 'Showing tones of {{tone}} ({{hex}}) · Click to reset',
       toneRestored: 'Original artwork colours restored.',
@@ -203,7 +211,14 @@
       emptyArchiveText: 'You haven\'t added any artwork to your collection yet.',
       emptyArchiveHint: 'Click [+ ADD] to register your first creation.',
       openAria: 'Open the card for {{title}}',
-      favoriteAria: 'Favourite'
+      favoriteAria: 'Favourite',
+      detailYear: 'Year: {{value}}',
+      detailStatus: 'Status: {{value}}',
+      detailGallery: 'Gallery: {{value}}',
+      detailSize: 'Size: {{value}}',
+      detailPaper: 'Paper: {{value}}',
+      detailMaterials: 'Materials: {{value}}',
+      detailDescription: 'Description: {{value}}'
     },
 
     about: {
@@ -305,7 +320,6 @@
       materialsHint: 'Brands, models and numbers of paper type, pencils, colours and pens.',
       status: 'Status',
       palette: 'Colour Palette',
-      paletteHint: 'Click on swatches to edit or add new tones.',
       paletteHexText: 'HEX values (comma separated)',
       addColor: '+ Colour',
       presets: 'Presets:',

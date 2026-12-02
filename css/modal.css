@@ -588,11 +588,11 @@
 .viewer__tools {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   width: 100%;
   gap: 8px;
   flex: 0 0 auto;
-  margin-top: 8px;
+  margin-top: 16px;
 }
 
 .viewer__tools-left {
@@ -605,7 +605,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  margin-left: auto;
+  margin-left: 0;
 }
 
 /* Botón base de herramienta — solo ícono, etiqueta se despliega HACIA ABAJO */
@@ -712,12 +712,6 @@
 }
 .viewer__tool-btn--graph:hover .viewer__tool-icon {
   color: var(--magenta, #ff2e97);
-}
-
-/* Botones Anterior / Siguiente — solo ícono, sin etiqueta visible */
-.viewer__tool-btn--prev .viewer__tool-label,
-.viewer__tool-btn--next .viewer__tool-label {
-  display: none !important;
 }
 
 /* Botón Editar y Eliminar en la barra de herramientas alineados a la derecha */

@@ -11,6 +11,7 @@
 
   const dom = CYBER.dom;
   const bus = CYBER.bus;
+  const NO_GALLERY_FILTER = '__unassigned__';
 
   const SORTS = ['recent', 'oldest', 'hours', 'title', 'category'];
   const COLLECTIONS = [
@@ -30,6 +31,53 @@
 
   function t(key, vars) {
     return CYBER.I18n ? CYBER.I18n.t(key, vars) : key;
+  }
+
+  function renderCardDetails(container, art) {
+    const iconPaths = {
+      size: 'M3 7h18v10H3z M7 7v4 M11 7v3 M15 7v4 M19 7v3',
+      paper: 'M6 3.5h8l4 4v13H6z M14 3.5v4h4 M9 12h6 M9 15.5h6',
+      materials: 'M4 20l4.2-1.1L19 8.1 15.9 5 5.1 15.8 4 20z M14.8 6.1l3.1 3.1',
+      year: 'M4 5h16v16H4z M8 3v4 M16 3v4 M4 10h16 M8 14h2 M12 14h2 M8 17h2',
+      gallery: 'M4 5h16v14H4z M9 5v14 M15 5v14',
+      status: 'M12 3l8 3v5c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6z M8.5 12l2.2 2.2 4.8-4.8',
+      description: 'M5 4h14v16H5z M8 8h8 M8 11h8 M8 14h5'
+    };
+    const details = [
+      { key: 'year', value: art.year, label: 'gallery.detailYear' },
+      { key: 'status', value: art.statusLabel || art.status, label: 'gallery.detailStatus' },
+      { key: 'gallery', value: art.gallery, label: 'gallery.detailGallery' },
+      { key: 'size', value: art.size, label: 'gallery.detailSize' },
+      { key: 'paper', value: art.paper, label: 'gallery.detailPaper' },
+      { key: 'materials', value: art.materials, label: 'gallery.detailMaterials' },
+      { key: 'description', value: art.description, label: 'gallery.detailDescription' }
+    ];
+
+    dom.clear(container);
+    details.forEach(function (item) {
+      const value = String(item.value || '').trim();
+      if (!value || value === '—') return;
+
+      const description = t(item.label, { value: value });
+      container.appendChild(dom.el('span', {
+        class: 'card__detail' + (item.key === 'description' ? ' card__detail--description' : ''),
+        attrs: { title: description, 'aria-label': description }
+      }, [
+        dom.el('svg', {
+          class: 'card__detail-icon',
+          attrs: {
+            viewBox: '0 0 24 24',
+            fill: 'none',
+            stroke: 'currentColor',
+            'stroke-width': '1.8',
+            'stroke-linecap': 'round',
+            'stroke-linejoin': 'round',
+            'aria-hidden': 'true'
+          }
+        }, dom.el('path', { attrs: { d: iconPaths[item.key] } })),
+        dom.el('span', { class: 'card__detail-text', text: value })
+      ]));
+    });
   }
 
   function Gallery(viewSelector, gridSelector) {
@@ -164,6 +212,8 @@
     const canvas = dom.el('canvas', { class: 'card__canvas' });
     const titleEl = dom.el('h3', { class: 'card__title', text: art.title });
     const techEl = dom.el('p', { class: 'card__tech', text: art.technique });
+    const detailsEl = dom.el('div', { class: 'card__details' });
+    renderCardDetails(detailsEl, art);
     
     /* ── Etiquetas debajo del título con íconos y tooltips ── */
     const labelsEl = dom.el('div', { class: 'card__labels' });
@@ -272,6 +322,7 @@
       dom.el('div', { class: 'card__info' }, [
         titleEl,
         techEl,
+        detailsEl,
         labelsEl,  /* ── Etiquetas debajo del título ── */
         tagsEl,    /* ── Tags de la obra ── */
         footEl
@@ -338,7 +389,7 @@
 
     this.cards[art.id] = {
       el: card, art: art, canvas: canvas, title: titleEl, tech: techEl,
-      labels: labelsEl, tags: tagsEl, foot: footEl, fav: favEl,
+      details: detailsEl, labels: labelsEl, tags: tagsEl, foot: footEl, fav: favEl,
       paletteBar: paletteBarEl
     };
     return card;
@@ -530,6 +581,9 @@
       
       // FILTRO DE GALERÍA: Obligatorio si hay una seleccionada
       const inSelectedGallery = !self.selectedGallery || belongsToGallery(art, self.selectedGallery);
+      const artGallery = String(art.gallery || '').trim();
+      const inFilterGallery = !f.gallery ||
+        (f.gallery === NO_GALLERY_FILTER ? !artGallery : artGallery === f.gallery);
       
       const okCategory = !(f.categories || []).length || f.categories.indexOf(art.category) > -1;
       const okTags = !(f.tags || []).length || f.tags.every(function (tag) {
@@ -540,7 +594,8 @@
       const okQuery = !query || art.searchText.indexOf(query) > -1;
       
       // Combinación de todos los filtros
-      const ok = inSelectedGallery && okCategory && okTags && okFav && okAvailable && okQuery;
+      const ok = inSelectedGallery && inFilterGallery &&
+        okCategory && okTags && okFav && okAvailable && okQuery;
 
       item.el.classList.toggle('is-hidden', !ok);
       if (item.title) item.title.innerHTML = dom.highlight(art.title, query);
@@ -572,6 +627,7 @@
       const art = item.art;
       if (item.title) item.title.textContent = art.title;
       if (item.tech) item.tech.textContent = art.technique;
+      if (item.details) renderCardDetails(item.details, art);
       
       /* ── Actualizar etiquetas con íconos (state y categoría) ── */
       if (item.labels) {

@@ -55,8 +55,12 @@
       class: 'toolbtn toolbtn--main',
       id: 'btn-toolbar-toggle',
       type: 'button',
-      title: 'Herramientas (Arrastrar o Clic)'
-    }, [dom.el('span', { text: '⚙' })]);
+      title: t('ui.tools.toolbar'),
+      attrs: {
+        'aria-label': t('ui.tools.toolbar'),
+        'aria-expanded': 'false'
+      }
+    }, [dom.el('span', { class: 'toolbtn__icon', text: '⚙' })]);
 
     toggleBtn.addEventListener('click', (evt) => {
       if (self.wasDragged) {
@@ -64,7 +68,8 @@
         return;
       }
       evt.stopPropagation();
-      self.root.classList.toggle('is-expanded');
+      const expanded = self.root.classList.toggle('is-expanded');
+      toggleBtn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
     });
 
     this.root.appendChild(toggleBtn);
@@ -101,7 +106,7 @@
             else document.exitFullscreen();
           }
         }}
-      }, [dom.el('span', { text: btn.icon })]);
+      }, [dom.el('span', { class: 'toolbtn__icon', text: btn.icon })]);
       
       // Todos los botones ahora se añaden después del botón de toggle, 
       // para que todos se desplieguen solo al hacer clic.

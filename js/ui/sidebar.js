@@ -7,6 +7,7 @@
 
   const dom = CYBER.dom;
   const bus = CYBER.bus;
+  const NO_GALLERY_FILTER = '__unassigned__';
 
   /** Traducción con respaldo si el motor i18n no estuviera. */
   function t(key, vars) {
@@ -25,6 +26,7 @@
     this.el = {
       categories: document.getElementById('filter-categories'),
       tags: document.getElementById('filter-techniques'),
+      search: document.getElementById('search-input'),
       fav: document.getElementById('filter-fav'),
       available: document.getElementById('filter-available'),
       gallery: document.getElementById('filter-gallery'),
@@ -100,6 +102,7 @@
   Sidebar.prototype.refreshLabels = function () {
     if (!this.data) return this;
     this.buildCategories();
+    this.buildGallery();
     this.buildTags(this.data);
     if (this.el.source) this.el.source.textContent = sourceLabel(this.data.source);
     if (this.data.artworks) {
@@ -208,6 +211,11 @@
     this.filters.onlyFavorites = false;
     this.filters.onlyAvailable = false;
     this.filters.gallery = '';
+    if (this.el.search) {
+      this.el.search.value = '';
+      const searchBox = this.el.search.closest('.searchbox');
+      if (searchBox) searchBox.classList.remove('has-value', 'has-query');
+    }
     if (this.el.fav) this.el.fav.checked = false;
     if (this.el.available) this.el.available.checked = false;
     if (this.el.gallery) this.el.gallery.selectedIndex = 0;
@@ -222,23 +230,41 @@
   /** Construye el selector de galerías. */
   Sidebar.prototype.buildGallery = function () {
     const self = this;
+    if (!this.el.gallery) return this;
     dom.clear(this.el.gallery);
-    // Build gallery options from artworks data (unique galleries)
+    this.el.gallery.setAttribute('aria-label', t('ui.sidebar.galleryFilter'));
+    this.el.gallery.appendChild(dom.el('option', {
+      value: '',
+      text: t('ui.sidebar.allGalleries')
+    }));
+
     const galleries = new Set();
+    let hasUnassigned = false;
     if (this.data && this.data.artworks) {
       this.data.artworks.forEach(function (art) {
-        if (art.gallery && art.gallery.trim()) {
-          galleries.add(art.gallery);
-        }
+        const gallery = String(art.gallery || '').trim();
+        if (gallery) galleries.add(gallery);
+        else hasUnassigned = true;
       });
     }
+
     const galleryList = Array.from(galleries).sort();
     galleryList.forEach(function (gal) {
       const opt = dom.el('option', { value: gal, text: gal });
       self.el.gallery.appendChild(opt);
     });
-    // Set initial value
+
+    if (hasUnassigned) {
+      self.el.gallery.appendChild(dom.el('option', {
+        value: NO_GALLERY_FILTER,
+        text: t('ui.sidebar.unassignedGallery')
+      }));
+    }
+
     self.el.gallery.value = self.filters.gallery || '';
+    if (self.el.gallery.value !== self.filters.gallery) {
+      self.filters.gallery = '';
+    }
     self.refreshUI();
     return this;
   };

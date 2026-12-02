@@ -49,6 +49,35 @@
   };
 
   var COLOR_NODES = ['NEGRO', 'BLANCO', 'ROJO', 'VERDE', 'AZUL', 'ROSA', 'AMARILLO', 'CAFE', 'NARANJA', 'MAGENTA'];
+  const MATERIAL_SWATCHES = {
+    negro: '#252a32',
+    blanco: '#f5f7fa',
+    rojo: '#e5484d',
+    verde: '#36a269',
+    azul: '#3387e8',
+    rosa: '#e879b9',
+    amarillo: '#f1c84b',
+    cafe: '#8f5b3b',
+    naranja: '#ef873d',
+    magenta: '#ce3fba',
+    morado: '#805ad5',
+    lavanda: '#b39ddb',
+    purpura: '#8438b6',
+    fucsia: '#ec4899'
+  };
+
+  function normalizeMaterialLabel(label) {
+    return String(label || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  }
+
+  function getMaterialSwatch(label) {
+    const key = normalizeMaterialLabel(label);
+    if (MATERIAL_SWATCHES[key]) return MATERIAL_SWATCHES[key];
+    const baseColor = Object.keys(MATERIAL_SWATCHES).find(function (color) {
+      return key.indexOf(color + ' ') === 0;
+    });
+    return baseColor ? MATERIAL_SWATCHES[baseColor] : '';
+  }
 
   /**
    * Presets jerárquicos de MATERIALES por categoría.
@@ -58,63 +87,40 @@
    */
   const CATEGORY_MATERIALS_PRESETS = {
     grafito: [
-      { label: 'LÁPIZ',        icon: '✏️', subnodes: ['2H','H','HB','B','2B','4B','6B','8B','10B','12B'], shades: null },
-      { label: 'CARBONCILLO',  icon: '🖤', subnodes: ['2-4 mm','3-6 mm','5-7 mm','7-9 mm','10-12 mm','12-14 mm'], shades: null },
-      { label: 'COLORES',      icon: '🎨', subnodes: COLOR_NODES, shades: COLOR_SHADES },
-      { label: 'BOLÍGRAFO',    icon: '🖊️', subnodes: COLOR_NODES, shades: COLOR_SHADES },
-      { label: 'ESTILÓGRAFO',  icon: '🖋️', subnodes: ['NEGRO','AZUL','ROJO'], shades: null },
-      { label: 'MARCADORES',   icon: '🖌️', subnodes: COLOR_NODES, shades: COLOR_SHADES }
-    ],
-    lapices: [
-      { label: 'LÁPIZ',        icon: '✏️', subnodes: ['2H','H','HB','B','2B','4B','6B','8B','10B','12B'], shades: null },
-      { label: 'CARBONCILLO',  icon: '🖤', subnodes: ['2-4 mm','3-6 mm','5-7 mm','7-9 mm','10-12 mm','12-14 mm'], shades: null },
-      { label: 'COLORES',      icon: '🎨', subnodes: COLOR_NODES, shades: COLOR_SHADES },
-      { label: 'BOLÍGRAFO',    icon: '🖊️', subnodes: COLOR_NODES, shades: COLOR_SHADES },
-      { label: 'ESTILÓGRAFO',  icon: '🖋️', subnodes: ['NEGRO','AZUL','ROJO'], shades: null },
-      { label: 'MARCADORES',   icon: '🖌️', subnodes: COLOR_NODES, shades: COLOR_SHADES }
+      { label: 'LÁPIZ',       icon: '✏️', subnodes: ['2H','H','HB','B','2B','4B','6B','8B','10B','12B'], shades: null },
+      { label: 'PORTAMINAS',  icon: '🖊️', subnodes: ['0.3 mm','0.5 mm','0.7 mm','0.9 mm'], shades: null },
+      { label: 'GOMA',        icon: '◈', subnodes: null, shades: null }
     ],
     carboncillo: [
-      { label: 'LÁPIZ',        icon: '✏️', subnodes: ['2H','H','HB','B','2B','4B','6B','8B','10B','12B'], shades: null },
-      { label: 'CARBONCILLO',  icon: '🖤', subnodes: ['2-4 mm','3-6 mm','5-7 mm','7-9 mm','10-12 mm','12-14 mm'], shades: null },
-      { label: 'COLORES',      icon: '🎨', subnodes: COLOR_NODES, shades: COLOR_SHADES },
-      { label: 'BOLÍGRAFO',    icon: '🖊️', subnodes: COLOR_NODES, shades: COLOR_SHADES },
-      { label: 'ESTILÓGRAFO',  icon: '🖋️', subnodes: ['NEGRO','AZUL','ROJO'], shades: null },
-      { label: 'MARCADORES',   icon: '🖌️', subnodes: COLOR_NODES, shades: COLOR_SHADES }
+      { label: 'CARBONCILLO', icon: '◍', subnodes: ['Suave','Medio','Duro','2-4 mm','5-7 mm','10-12 mm'], shades: null },
+      { label: 'DIFUMINO',    icon: '◌', subnodes: ['Pequeño','Mediano','Grande'], shades: null },
+      { label: 'GOMA MALEABLE', icon: '◈', subnodes: null, shades: null },
+      { label: 'TIZA BLANCA', icon: '✦', subnodes: null, shades: null }
     ],
     boligrafo: [
-      { label: 'LÁPIZ',        icon: '✏️', subnodes: ['2H','H','HB','B','2B','4B','6B','8B','10B','12B'], shades: null },
-      { label: 'CARBONCILLO',  icon: '🖤', subnodes: ['2-4 mm','3-6 mm','5-7 mm','7-9 mm','10-12 mm','12-14 mm'], shades: null },
-      { label: 'COLORES',      icon: '🎨', subnodes: COLOR_NODES, shades: COLOR_SHADES },
-      { label: 'BOLÍGRAFO',    icon: '🖊️', subnodes: COLOR_NODES, shades: COLOR_SHADES },
-      { label: 'ESTILÓGRAFO',  icon: '🖋️', subnodes: ['NEGRO','AZUL','ROJO'], shades: null },
-      { label: 'MARCADORES',   icon: '🖌️', subnodes: COLOR_NODES, shades: COLOR_SHADES }
+      { label: 'BOLÍGRAFO', icon: '🖊️', subnodes: COLOR_NODES, shades: COLOR_SHADES }
+    ],
+    lapices: [
+      { label: 'LÁPIZ DE COLOR', icon: '🎨', subnodes: COLOR_NODES, shades: COLOR_SHADES },
+      { label: 'LÁPIZ BLANCO',   icon: '✏️', subnodes: null, shades: null },
+      { label: 'BLENDER',        icon: '◒', subnodes: null, shades: null }
     ],
     estilografos: [
-      { label: 'LÁPIZ',        icon: '✏️', subnodes: ['2H','H','HB','B','2B','4B','6B','8B','10B','12B'], shades: null },
-      { label: 'CARBONCILLO',  icon: '🖤', subnodes: ['2-4 mm','3-6 mm','5-7 mm','7-9 mm','10-12 mm','12-14 mm'], shades: null },
-      { label: 'COLORES',      icon: '🎨', subnodes: COLOR_NODES, shades: COLOR_SHADES },
-      { label: 'BOLÍGRAFO',    icon: '🖊️', subnodes: COLOR_NODES, shades: COLOR_SHADES },
-      { label: 'ESTILÓGRAFO',  icon: '🖋️', subnodes: ['NEGRO','AZUL','ROJO'], shades: null },
-      { label: 'MARCADORES',   icon: '🖌️', subnodes: COLOR_NODES, shades: COLOR_SHADES }
+      { label: 'ESTILÓGRAFO', icon: '🖋️', subnodes: ['0.03 mm','0.05 mm','0.1 mm','0.2 mm','0.3 mm','0.5 mm','0.8 mm','NEGRO','AZUL','ROJO'], shades: COLOR_SHADES }
     ],
     marcadores: [
-      { label: 'LÁPIZ',        icon: '✏️', subnodes: ['2H','H','HB','B','2B','4B','6B','8B','10B','12B'], shades: null },
-      { label: 'CARBONCILLO',  icon: '🖤', subnodes: ['2-4 mm','3-6 mm','5-7 mm','7-9 mm','10-12 mm','12-14 mm'], shades: null },
-      { label: 'COLORES',      icon: '🎨', subnodes: COLOR_NODES, shades: COLOR_SHADES },
-      { label: 'BOLÍGRAFO',    icon: '🖊️', subnodes: COLOR_NODES, shades: COLOR_SHADES },
-      { label: 'ESTILÓGRAFO',  icon: '🖋️', subnodes: ['NEGRO','AZUL','ROJO'], shades: null },
-      { label: 'MARCADORES',   icon: '🖌️', subnodes: COLOR_NODES, shades: COLOR_SHADES }
+      { label: 'MARCADOR', icon: '🖌️', subnodes: COLOR_NODES, shades: COLOR_SHADES },
+      { label: 'PUNTA',    icon: '✍️', subnodes: ['Biselada','Fina','Pincel'], shades: null }
     ],
     mixta: [
-      { label: 'LÁPIZ',        icon: '✏️', subnodes: ['2H','H','HB','B','2B','4B','6B','8B','10B','12B'], shades: null },
-      { label: 'CARBONCILLO',  icon: '🖤', subnodes: ['2-4 mm','3-6 mm','5-7 mm','7-9 mm','10-12 mm','12-14 mm'], shades: null },
-      { label: 'COLORES',      icon: '🎨', subnodes: COLOR_NODES, shades: COLOR_SHADES },
-      { label: 'BOLÍGRAFO',    icon: '🖊️', subnodes: COLOR_NODES, shades: COLOR_SHADES },
-      { label: 'ESTILÓGRAFO',  icon: '🖋️', subnodes: ['NEGRO','AZUL','ROJO'], shades: null },
-      { label: 'MARCADORES',   icon: '🖌️', subnodes: COLOR_NODES, shades: COLOR_SHADES },
-      { label: 'ACRÍLICO',     icon: '🎭', subnodes: null, shades: null },
-      { label: 'ACUARELA',     icon: '💧', subnodes: null, shades: null },
-      { label: 'ÓLEO',         icon: '🎨', subnodes: null, shades: null }
+      { label: 'GRAFITO',     icon: '✏️', subnodes: null, shades: null },
+      { label: 'CARBONCILLO', icon: '◍', subnodes: null, shades: null },
+      { label: 'TINTA',       icon: '🖋️', subnodes: COLOR_NODES, shades: COLOR_SHADES },
+      { label: 'ACUARELA',    icon: '💧', subnodes: null, shades: null },
+      { label: 'ACRÍLICO',    icon: '🖌️', subnodes: null, shades: null },
+      { label: 'ÓLEO',        icon: '🎨', subnodes: null, shades: null },
+      { label: 'COLLAGE',     icon: '◈', subnodes: null, shades: null },
+      { label: 'MARCADORES',  icon: '🖍️', subnodes: COLOR_NODES, shades: COLOR_SHADES }
     ],
     digital: [
       { label: 'Procreate',      icon: '📱', subnodes: null, shades: null },
@@ -126,6 +132,10 @@
       { label: 'Apple Pencil',   icon: '✏️', subnodes: null, shades: null }
     ]
   };
+
+  function getCategoryMaterialPresets(categoryId) {
+    return CATEGORY_MATERIALS_PRESETS[categoryId] || [];
+  }
 
   /**
    * Sub-presets de propiedades del papel para la categoría bolígrafo.
@@ -376,14 +386,22 @@
     });
     const filePreview = dom.el('img', {
       class: 'editor__img-preview',
-      style: { maxWidth: '140px', maxHeight: '100px', objectFit: 'contain' }
+      style: { width: '100%', height: '100%', maxWidth: 'none', maxHeight: 'none', objectFit: 'cover' }
     });
     const previewInfo = dom.el('div', { class: 'editor__img-preview-info' });
-    const previewBox = dom.el('div', {
-      class: 'editor__img-preview-box',
-      style: { display: this.currentImageUrl ? 'flex' : 'none' }
+    const previewCard = dom.el('div', {
+      class: 'editor__preview-card',
+      attrs: { 'aria-label': 'Vista previa de la obra' }
     }, [
       filePreview,
+      dom.el('div', { class: 'editor__preview-holo', attrs: { 'aria-hidden': 'true' } }),
+      dom.el('div', { class: 'editor__preview-reflect', attrs: { 'aria-hidden': 'true' } })
+    ]);
+    const previewBox = dom.el('div', {
+      class: 'editor__img-preview-box',
+      style: { display: this.currentImageUrl ? 'grid' : 'none' }
+    }, [
+      previewCard,
       previewInfo
     ]);
 
@@ -498,7 +516,7 @@
       const val = (urlInp.value || '').trim();
       self.currentImageUrl = val;
       if (val) {
-        previewBox.style.display = 'flex';
+        previewBox.style.display = 'grid';
         renderPreviewInfo('loading', null, previewInfo);
         filePreview.src = val;
       } else {
@@ -507,6 +525,24 @@
         dom.clear(previewInfo);
       }
     }
+
+    previewCard.addEventListener('pointermove', function (evt) {
+      if (evt.pointerType === 'touch') return;
+      const rect = previewCard.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const px = (evt.clientX - rect.left) / rect.width;
+      const py = (evt.clientY - rect.top) / rect.height;
+      previewCard.style.setProperty('--preview-rx', ((py - 0.5) * -16).toFixed(2) + 'deg');
+      previewCard.style.setProperty('--preview-ry', ((px - 0.5) * 16).toFixed(2) + 'deg');
+      previewCard.style.setProperty('--preview-mx', (px * 100).toFixed(1) + '%');
+      previewCard.style.setProperty('--preview-my', (py * 100).toFixed(1) + '%');
+      previewCard.classList.add('is-hover');
+    });
+    previewCard.addEventListener('pointerleave', function () {
+      previewCard.style.setProperty('--preview-rx', '0deg');
+      previewCard.style.setProperty('--preview-ry', '0deg');
+      previewCard.classList.remove('is-hover');
+    });
 
     function select(name, options, current) {
       return dom.el('select', { name: name }, options.map(function (opt) {
@@ -832,7 +868,7 @@
      * @param {Array}  matDefs     - array de { label, icon, subnodes, shades }
      * @param {Array}  preSelected - array de strings ya seleccionados
      */
-    function buildHierarchicalMaterialPicker(hiddenName, matDefs, preSelected) {
+    function buildHierarchicalMaterialPicker(hiddenName, matDefs, preSelected, categoryId) {
       preSelected = preSelected || [];
       var selectedItems = preSelected.slice(); // copia mutable
 
@@ -861,9 +897,38 @@
         return selectedItems.some(function(s){ return s.toLowerCase() === label.toLowerCase(); });
       }
 
+      function getMaterialDefForLabel(label) {
+        const key = normalizeMaterialLabel(label);
+        return matDefs.find(function (matDef) {
+          return normalizeMaterialLabel(matDef.label) === key ||
+            (matDef.subnodes || []).some(function (subnode) {
+              return normalizeMaterialLabel(subnode) === key;
+            });
+        }) || null;
+      }
+
+      function createMaterialMarker(label, matDef) {
+        const marker = document.createElement('span');
+        const swatch = getMaterialSwatch(label);
+        marker.className = 'hmp-option-icon';
+        marker.setAttribute('aria-hidden', 'true');
+        if (swatch) {
+          marker.classList.add('hmp-option-icon--color');
+          marker.style.backgroundColor = swatch;
+          return marker;
+        }
+
+        const key = normalizeMaterialLabel(label);
+        if (/^(?:\d+(?:[.,]\d+)?\s*mm|\d+-\d+\s*mm)$/.test(key)) marker.textContent = '↔';
+        else if (/^\d*(?:h|b)$/.test(key)) marker.textContent = '✏';
+        else marker.textContent = (matDef && matDef.icon) || '◈';
+        return marker;
+      }
+
       /* Contenedor raíz */
       var root = document.createElement('div');
       root.className = 'hmp-root';
+      root.dataset.category = categoryId;
 
       /* Resumen de seleccionados */
       var summaryEl = document.createElement('div');
@@ -895,7 +960,8 @@
         selectedItems.forEach(function(item) {
           var tag = document.createElement('span');
           tag.className = 'hmp-summary-tag';
-          tag.textContent = item;
+          tag.appendChild(createMaterialMarker(item, getMaterialDefForLabel(item)));
+          tag.appendChild(document.createTextNode(item));
           var del = document.createElement('button');
           del.type = 'button';
           del.className = 'hmp-summary-del';
@@ -1034,7 +1100,8 @@
               subChip.type = 'button';
               subChip.className = 'hmp-subnode-chip';
               subChip.dataset.label = subLabel;
-              subChip.textContent = subLabel;
+              subChip.appendChild(createMaterialMarker(subLabel, matDef));
+              subChip.appendChild(document.createTextNode(subLabel));
 
               var hasShades = matDef.shades && matDef.shades[subLabel] && matDef.shades[subLabel].length > 0;
 
@@ -1080,7 +1147,8 @@
                     baseChip.type = 'button';
                     baseChip.className = 'hmp-shade-chip';
                     baseChip.dataset.label = subLabel;
-                    baseChip.textContent = subLabel + ' (Base)';
+                    baseChip.appendChild(createMaterialMarker(subLabel, matDef));
+                    baseChip.appendChild(document.createTextNode(subLabel + ' (Base)'));
                     if (isSelected(subLabel)) baseChip.classList.add('is-on');
                     baseChip.addEventListener('click', function(eShade) {
                       eShade.preventDefault();
@@ -1095,7 +1163,8 @@
                       shadeChip.type = 'button';
                       shadeChip.className = 'hmp-shade-chip';
                       shadeChip.dataset.label = shade;
-                      shadeChip.textContent = shade;
+                      shadeChip.appendChild(createMaterialMarker(shade, matDef));
+                      shadeChip.appendChild(document.createTextNode(shade));
                       if (isSelected(shade)) shadeChip.classList.add('is-on');
 
                       shadeChip.addEventListener('click', function(eShade) {
@@ -1135,12 +1204,7 @@
       var customInp = document.createElement('input');
       customInp.type = 'text';
       customInp.className = 'hmp-custom-input';
-      customInp.placeholder = 'Otro material personalizado… (Enter o botón)';
-
-      var customBtn = document.createElement('button');
-      customBtn.type = 'button';
-      customBtn.className = 'hmp-custom-btn';
-      customBtn.textContent = '+ Agregar';
+      customInp.placeholder = 'Otro material personalizado… (Enter)';
 
       function addCustom() {
         var val = (customInp.value || '').trim();
@@ -1154,11 +1218,6 @@
         }
       }
 
-      customBtn.addEventListener('click', function(e) {
-        e.preventDefault();
-        addCustom();
-      });
-
       customInp.addEventListener('keydown', function(e) {
         if (e.key === 'Enter') {
           e.preventDefault();
@@ -1167,7 +1226,6 @@
       });
 
       customRow.appendChild(customInp);
-      customRow.appendChild(customBtn);
 
       root.appendChild(hiddenInp);
       root.appendChild(level1);
@@ -1343,7 +1401,8 @@
 
     const holoInp = dom.el('input', {
       name: 'holographic',
-      type: 'checkbox'
+      type: 'checkbox',
+      attrs: { 'aria-label': 'Activar efecto holográfico' }
     });
     if (raw.holographic) {
       holoInp.checked = true;
@@ -1352,9 +1411,17 @@
       holoInp,
       dom.el('span', { class: 'switch__track' }, [dom.el('span', { class: 'switch__knob' })]),
       dom.el('span', { class: 'switch__label' }, [
-        dom.el('span', { class: 'holo-text-gradient', text: 'Efecto Holográfico' })
+        dom.el('span', { class: 'holo-text-gradient', text: '✦ HOLO' })
       ])
     ]);
+    function syncPreviewHolo() {
+      previewCard.classList.toggle('is-holo', holoInp.checked);
+    }
+    holoInp.addEventListener('change', syncPreviewHolo);
+    syncPreviewHolo();
+
+    const paletteField = field(t('editor.palette'), paletteBox);
+    paletteField.classList.add('editor__palette-field');
 
     const body = dom.el('div', { class: 'editor__body' }, [
       /* ---- Bloque superior: 2 columnas (Izquierda: Título + Imagen · Derecha: metadatos) ---- */
@@ -1364,17 +1431,21 @@
           field(t('editor.title') || 'Título de la obra', input('title', raw.title || '')),
           field(t('editor.image') || 'Imagen de la obra', dom.el('div', { class: 'editor__image-box' }, [
             dom.el('div', { class: 'editor__image-controls' }, [urlInp]),
-            previewBox,
-            field('GALERÍA', gallerySelect)
-          ]), 'Enlace URL directo a la imagen principal de la obra')
+            previewBox
+          ]))
         ]),
         /* Columna derecha */
         dom.el('div', { class: 'editor__split-col editor__split-col--right' }, [
-          field(t('editor.year'), input('year', raw.year || '', 'number')),
+          dom.el('div', { class: 'editor__field-pair' }, [
+            field('GALERÍA', gallerySelect),
+            field(t('editor.year'), input('year', raw.year || '', 'number'))
+          ]),
           field(t('editor.category'), categorySelect),
           field('TIPO DE PAPEL', paperTypeSelect),
-          field(t('editor.status'), statusSelect),
-          field('EFECTO HOLOGRÁFICO', holoSwitch, 'Añade reflejo tornasol e iridiscente a la obra')
+          dom.el('div', { class: 'editor__field-pair editor__field-pair--status' }, [
+            field(t('editor.status'), statusSelect),
+            holoSwitch
+          ])
         ])
       ]),
 
@@ -1398,42 +1469,58 @@
         /* ---- MATERIALES (selector jerárquico) ---- */
         const matSelected = String(raw.materials || '').split(/[,;]+/).map(function(s){ return s.trim(); }).filter(Boolean);
         const catId = raw.category || (self.categories[0] && self.categories[0].id) || 'grafito';
+        const categoryLabel = function () {
+          const option = categorySelect.options[categorySelect.selectedIndex];
+          return option ? option.textContent : '';
+        };
+        const matCategoryBadge = dom.el('span', {
+          class: 'np-materials-category',
+          text: categoryLabel()
+        });
 
         /* Construye el selector jerárquico de materiales */
         var matPickerEl = buildHierarchicalMaterialPicker(
           'materials',
-          CATEGORY_MATERIALS_PRESETS[catId] || CATEGORY_MATERIALS_PRESETS.grafito || [],
-          matSelected
+          getCategoryMaterialPresets(catId),
+          matSelected,
+          catId
         );
 
         /* Reconstruir materiales al cambiar categoría */
         categorySelect.addEventListener('change', function () {
           const newCatId = categorySelect.value;
-          const newMatDefs = CATEGORY_MATERIALS_PRESETS[newCatId] || CATEGORY_MATERIALS_PRESETS.grafito || [];
-          const newPicker = buildHierarchicalMaterialPicker('materials', newMatDefs, []);
+          const newMatDefs = getCategoryMaterialPresets(newCatId);
+          const newPicker = buildHierarchicalMaterialPicker('materials', newMatDefs, [], newCatId);
           matPickerEl.parentNode && matPickerEl.parentNode.replaceChild(newPicker, matPickerEl);
           matPickerEl = newPicker;
+          matCategoryBadge.textContent = categoryLabel();
         });
 
-        const techSection = dom.el('div', { class: 'editor__section-box np-section' }, [
+        const techSection = dom.el('div', { class: 'editor__section-box np-section np-section--tech' }, [
           dom.el('p', { class: 'editor__section-title np-section-title', text: t('editor.technique') || 'Técnicas' }),
           techPickerEl
         ]);
 
-        const matSection = dom.el('div', { class: 'editor__section-box np-section' }, [
-          dom.el('p', { class: 'editor__section-title np-section-title', text: t('editor.materials') || 'Materiales utilizados' }),
-          matPickerEl
+        const matSection = dom.el('div', { class: 'editor__section-box np-section np-section--materials' }, [
+          dom.el('p', { class: 'editor__section-title np-section-title' }, [
+            dom.el('span', { class: 'np-materials-title', text: t('editor.materials') || 'Materiales utilizados' }),
+            matCategoryBadge
+          ]),
+          matPickerEl,
+          paletteField
         ]);
+
+        const storyInput = input('story', raw.story || '', 'hidden');
+        const storyEnInput = input('storyEn', raw.en && raw.en.story || '', 'hidden');
 
         return dom.el('section', { class: 'editor__lang editor__lang--solo' }, [
           techSection,
           matSection,
-          field(t('editor.story') || 'Historia / Detrás de la obra', textarea('story', raw.story || ''))
+          storyInput,
+          storyEnInput
         ]);
       })(),
 
-      /* ---- Fila 6: Paleta de colores (Ancho completo) ---- */
-      field(t('editor.palette'), paletteBox, t('editor.paletteHint'))
     ]);
 
     const deleteButton = isEdit ? dom.el('button', {
@@ -1510,6 +1597,8 @@
     const brand = value.call(this, 'brand') || (this.art && this.art.brand) || '';
     const existingDesc = (this.art && (this.art.description || (this.art.l10n && this.art.l10n.es && this.art.l10n.es.description))) || '';
     const existingDescEn = (this.art && (this.art.description || (this.art.l10n && this.art.l10n.en && this.art.l10n.en.description))) || '';
+    const story = value.call(this, 'story');
+    const storyEn = value.call(this, 'storyEn');
 
     const holoEl = this.root.querySelector('[name="holographic"]');
     const holographic = holoEl ? holoEl.checked : (this.art ? !!this.art.holographic : false);
@@ -1537,13 +1626,13 @@
       palette: palette.length ? palette : ['#05070c', '#00eaff', '#e8f3ff'],
       tags: tags.length ? tags : ((this.art && this.art.tags) ? this.art.tags.slice() : []),
       description: existingDesc,
-      story: value.call(this, 'story'),
+      story: story,
       en: {
         title: title,
         technique: value.call(this, 'technique'),
         materials: value.call(this, 'materials'),
         description: existingDescEn,
-        story: value.call(this, 'story')
+        story: storyEn
       }
     };
   };

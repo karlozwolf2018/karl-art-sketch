@@ -375,6 +375,8 @@
         /* ---------- visor ---------- */
         (function () {
           const stage = dom.el('div', { class: 'viewer__stage' });
+          const hasHolographicEffect = !!art.holographic;
+          if (hasHolographicEffect) stage.classList.add('viewer__stage--holo');
 
             /* Vista 1: Imagen de la obra */
             const viewImage = dom.el('div', { class: 'viewer__view viewer__view--image is-active' });
@@ -401,6 +403,62 @@
               viewImage.appendChild(canvas);
               CYBER.ArtGen.paint(canvas, art, { width: 900, height: 560 });
             }
+
+            const prefersReducedMotion = window.matchMedia &&
+              window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            let modalDialog = null;
+            let tiltResetTimer = null;
+            function setModalTilt(active, immediate) {
+              if (!modalDialog) modalDialog = viewImage.closest('.modal');
+              if (!modalDialog) return;
+              if (tiltResetTimer) {
+                window.clearTimeout(tiltResetTimer);
+                tiltResetTimer = null;
+              }
+              if (active) {
+                modalDialog.classList.add('is-card-tilting');
+              } else if (immediate) {
+                modalDialog.classList.remove('is-card-tilting');
+              } else {
+                tiltResetTimer = window.setTimeout(function () {
+                  modalDialog.classList.remove('is-card-tilting');
+                  tiltResetTimer = null;
+                }, 240);
+              }
+            }
+            function resetImageTilt(immediate) {
+              const wasTilting = viewImage.classList.contains('is-tilting');
+              viewImage.style.setProperty('--viewer-rx', '0deg');
+              viewImage.style.setProperty('--viewer-ry', '0deg');
+              viewImage.style.setProperty('--viewer-scale', '1');
+              if (hasHolographicEffect) {
+                viewImage.style.setProperty('--hmx', '50%');
+                viewImage.style.setProperty('--hmy', '50%');
+                viewImage.style.setProperty('--stage-holo-o', '0');
+              }
+              viewImage.classList.remove('is-tilting');
+              if (wasTilting || immediate === true) setModalTilt(false, immediate === true);
+            }
+            viewImage.addEventListener('pointermove', function (evt) {
+              if (evt.pointerType === 'touch' || prefersReducedMotion || !viewImage.classList.contains('is-active')) return;
+              const rect = viewImage.getBoundingClientRect();
+              if (!rect.width || !rect.height) return;
+              const x = Math.max(0, Math.min(1, (evt.clientX - rect.left) / rect.width));
+              const y = Math.max(0, Math.min(1, (evt.clientY - rect.top) / rect.height));
+              viewImage.style.setProperty('--viewer-rx', ((0.5 - y) * 10).toFixed(2) + 'deg');
+              viewImage.style.setProperty('--viewer-ry', ((x - 0.5) * 10).toFixed(2) + 'deg');
+              if (hasHolographicEffect) {
+                viewImage.style.setProperty('--hmx', (x * 100).toFixed(1) + '%');
+                viewImage.style.setProperty('--hmy', (y * 100).toFixed(1) + '%');
+                viewImage.style.setProperty('--stage-holo-o', '1');
+              }
+              if (!viewImage.classList.contains('is-tilting')) {
+                viewImage.classList.add('is-tilting');
+                setModalTilt(true, false);
+              }
+            });
+            viewImage.addEventListener('pointerleave', function () { resetImageTilt(false); });
+            viewImage.addEventListener('pointercancel', function () { resetImageTilt(false); });
 
             /* Vista 2: Materiales utilizados (Diseño de etiquetas y desglose técnico) */
             const viewMaterials = dom.el('div', { class: 'viewer__view viewer__view--materials' });
@@ -746,8 +804,10 @@
 
             selectTab = function (which) {
               if (which === 'materials') {
+                resetImageTilt(true);
                 self.deactivateAntiCapture();
                 stage.classList.add('viewer__stage--materials');
+                stage.classList.remove('viewer__stage--holo');
                 tabMaterials.classList.add('is-active');
                 tabMaterials.setAttribute('aria-selected', 'true');
                 tabImage.classList.remove('is-active');
@@ -759,6 +819,7 @@
               } else {
                 self.deactivateAntiCapture();
                 stage.classList.remove('viewer__stage--materials');
+                if (hasHolographicEffect) stage.classList.add('viewer__stage--holo');
                 tabImage.classList.add('is-active');
                 tabImage.setAttribute('aria-selected', 'true');
                 tabMaterials.classList.remove('is-active');
@@ -923,6 +984,12 @@
 
             viewImage.appendChild(shield);
             viewImage.appendChild(antiCapture);
+            if (hasHolographicEffect) {
+              viewImage.appendChild(dom.el('div', {
+                class: 'viewer__holo',
+                attrs: { 'aria-hidden': 'true' }
+              }));
+            }
             stage.appendChild(viewImage);
             stage.appendChild(viewMaterials);
 
@@ -1018,6 +1085,53 @@
 
         /* ---------- metadatos ---------- */
         dom.el('div', { class: 'meta' }, [
+          (function () {
+            const context = String(art.description || art.categoryDescription || '').trim() ||
+              t('modal.contextFallback');
+            const facts = [
+              {
+                icon: '✎',
+                label: t('modal.meta.technique'),
+                value: art.technique || art.categoryLabel
+              },
+              {
+                icon: '▦',
+                label: t('modal.quickGallery'),
+                value: art.gallery || t('modal.unassigned')
+              }
+            ].filter(function (fact) { return !!fact.value; });
+
+            return dom.el('section', {
+              class: 'meta__overview',
+              attrs: { 'aria-label': t('modal.context') }
+            }, [
+              dom.el('div', { class: 'meta__overview-heading' }, [
+                dom.el('span', {
+                  class: 'meta__overview-mark',
+                  text: art.icon || '✦',
+                  attrs: { 'aria-hidden': 'true' }
+                }),
+                dom.el('h3', { text: t('modal.context') })
+              ]),
+              dom.el('p', {
+                class: 'meta__overview-text',
+                attrs: { id: 'modal-desc' },
+                text: context
+              }),
+              dom.el('div', { class: 'meta__overview-facts' }, facts.map(function (fact) {
+                return dom.el('div', { class: 'meta__overview-fact' }, [
+                  dom.el('span', {
+                    class: 'meta__overview-fact-icon',
+                    text: fact.icon,
+                    attrs: { 'aria-hidden': 'true' }
+                  }),
+                  dom.el('span', { class: 'meta__overview-fact-label', text: fact.label }),
+                  dom.el('strong', { class: 'meta__overview-fact-value', text: fact.value })
+                ]);
+              }))
+            ]);
+          })(),
+
           /* 1. Card de MATERIALES */
           (function () {
             const card = dom.el('div', { class: 'meta__materials-card' });
@@ -1184,6 +1298,8 @@
                   }
                 }
 
+                const prefersReducedThumbnailMotion = window.matchMedia &&
+                  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
                 function thumbnail(other) {
                   const figure = dom.el('button', {
                     class: 'meta__thumbnail',
@@ -1196,6 +1312,14 @@
                       title: other.title
                     }
                   });
+                  function appendHolographicOverlay() {
+                    if (other.holographic) {
+                      figure.appendChild(dom.el('div', {
+                        class: 'card__holo',
+                        attrs: { 'aria-hidden': 'true' }
+                      }));
+                    }
+                  }
                   if (other.imageUrl) {
                     const img = dom.el('img', { src: other.imageUrl, alt: other.title, loading: 'lazy' });
                     img.addEventListener('load', function () {
@@ -1212,6 +1336,7 @@
                         class: 'meta__thumbnail-placeholder',
                         text: 'Imagen no disponible'
                       }));
+                      appendHolographicOverlay();
                       figure.appendChild(dom.el('span', { class: 'meta__thumbnail-caption', text: other.title }));
                     }, { once: true });
                     figure.appendChild(img);
@@ -1221,7 +1346,31 @@
                       text: 'Obra generada'
                     }));
                   }
+                  appendHolographicOverlay();
                   figure.appendChild(dom.el('span', { class: 'meta__thumbnail-caption', text: other.title }));
+                  figure.addEventListener('pointermove', function (evt) {
+                    if (evt.pointerType === 'touch' || prefersReducedThumbnailMotion) return;
+                    const rect = figure.getBoundingClientRect();
+                    if (!rect.width || !rect.height) return;
+                    const x = Math.max(0, Math.min(1, (evt.clientX - rect.left) / rect.width));
+                    const y = Math.max(0, Math.min(1, (evt.clientY - rect.top) / rect.height));
+                    figure.style.setProperty('--meta-thumbnail-rx', ((0.5 - y) * 10).toFixed(2) + 'deg');
+                    figure.style.setProperty('--meta-thumbnail-ry', ((x - 0.5) * 10).toFixed(2) + 'deg');
+                    figure.style.setProperty('--mx', (x * 100).toFixed(1) + '%');
+                    figure.style.setProperty('--my', (y * 100).toFixed(1) + '%');
+                    if (other.holographic) figure.style.setProperty('--holo-o', '1');
+                    figure.classList.add('is-tilting');
+                  });
+                  function resetThumbnailTilt() {
+                    figure.style.setProperty('--meta-thumbnail-rx', '0deg');
+                    figure.style.setProperty('--meta-thumbnail-ry', '0deg');
+                    figure.style.setProperty('--mx', '50%');
+                    figure.style.setProperty('--my', '50%');
+                    if (other.holographic) figure.style.setProperty('--holo-o', '0');
+                    figure.classList.remove('is-tilting');
+                  }
+                  figure.addEventListener('pointerleave', resetThumbnailTilt);
+                  figure.addEventListener('pointercancel', resetThumbnailTilt);
                   return figure;
                 }
 

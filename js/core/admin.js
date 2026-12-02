@@ -3,7 +3,7 @@
    Expone: CYBER.Admin
    ------------------------------------------------------------
    Permite restringir las funciones de crear, respaldar y exportar
-   obras a visitantes. Se activa mediante el atajo "Ctrl + Shift + A"
+   obras a visitantes. Se activa mediante el atajo "Alt + A"
    o al intentar ejecutar una acción protegida, solicitando password.
    ============================================================ */
 (function (CYBER) {
@@ -137,14 +137,18 @@
         this.setAdmin(false, false);
       }
 
-      /* Listener global para el atajo Ctrl + Shift + A */
+      /* Listener global para el atajo Alt + A */
       window.addEventListener('keydown', function (evt) {
         const key = (evt.key || '').toLowerCase();
-        if ((evt.ctrlKey || evt.metaKey) && evt.shiftKey && (key === 'a' || evt.code === 'KeyA')) {
-          evt.preventDefault();
-          evt.stopPropagation();
-          Admin.toggleOrPrompt();
-        }
+        const target = evt.target;
+        const tag = target && target.tagName ? target.tagName.toLowerCase() : '';
+        const typing = tag === 'input' || tag === 'textarea' || tag === 'select' ||
+          (target && target.isContentEditable);
+        if (evt.repeat || typing || !evt.altKey || evt.ctrlKey || evt.metaKey || evt.shiftKey ||
+            (key !== 'a' && evt.code !== 'KeyA')) return;
+        evt.preventDefault();
+        evt.stopPropagation();
+        Admin.toggleOrPrompt();
       }, true);
 
       return this;

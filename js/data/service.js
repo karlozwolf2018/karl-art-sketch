@@ -263,7 +263,13 @@
       || categoriesById[Object.keys(categoriesById)[0]]
       || { id: 'sin-categoria', label: '—', short: '—', color: '#00eaff', accent: '#6ff4ff', icon: '◆', description: '' };
 
-    const tags = toArray(raw && raw.tags).map(function (tag) { return tag.toLowerCase(); });
+    const explicitTags = toArray(raw && raw.tags);
+    const techniqueTags = String((raw && raw.technique) || '')
+      .split(/[;,|]/)
+      .map(function (tag) { return tag.trim(); })
+      .filter(function (tag) { return tag && tag !== '—'; });
+    const tags = (explicitTags.length ? explicitTags : techniqueTags)
+      .map(function (tag) { return tag.toLowerCase(); });
     let basePalette = toArray(raw && raw.palette)
       .map(function (hex) { return normalizeHex(hex, null); })
       .filter(Boolean);
